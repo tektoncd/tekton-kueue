@@ -16,7 +16,12 @@ jobs:
         with:
           go-version-file: go.mod
 
+      - name: Resolve golangci-lint version
+        id: golangci
+        run: echo "version=$(make -s golangci-lint-version)" >> "$GITHUB_OUTPUT"
+
       - name: Run linter
         uses: golangci/golangci-lint-action@v8
         with:
-          version: v2.7.2
+          version: ${{ steps.golangci.outputs.version }}
+          install-mode: goinstall
