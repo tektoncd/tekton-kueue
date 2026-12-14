@@ -512,19 +512,42 @@ var _ = Describe("PipelineRun", func() {
 			Expect(string(updated.Spec.Status)).To(Equal(string(tekv1.PipelineRunSpecStatusStoppedRunFinally)))
 		})
 
-		It("should return error when the patch fails", func(ctx context.Context) {
+		It("should preserve existing finalizers when stopping", func(ctx context.Context) {
+			const existingFinalizer = "tekton.dev/pipeline"
+			p := newTestPipelineRun(func(plr *tekv1.PipelineRun) {
+				plr.Spec.Status = ""
+				plr.Finalizers = []string{existingFinalizer}
+			})
+			tekPlr := (*tekv1.PipelineRun)(p)
+
+			fakeClient := fake.NewClientBuilder().
+				WithScheme(s).
+				WithObjects(tekPlr).
+				Build()
+
+			stopped, err := p.Stop(ctx, fakeClient, nil, jobframework.StopReasonWorkloadEvicted, "evicted")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(stopped).To(BeTrue())
+
+			var updated tekv1.PipelineRun
+			Expect(fakeClient.Get(ctx, client.ObjectKeyFromObject(tekPlr), &updated)).To(Succeed())
+			Expect(string(updated.Spec.Status)).To(Equal(string(tekv1.PipelineRunSpecStatusStoppedRunFinally)))
+			Expect(updated.Finalizers).To(Equal([]string{existingFinalizer}))
+		})
+
+		It("should return error when the apply fails", func(ctx context.Context) {
 			p := newTestPipelineRun(func(plr *tekv1.PipelineRun) {
 				plr.Spec.Status = ""
 			})
 			tekPlr := (*tekv1.PipelineRun)(p)
 
-			patchErr := fmt.Errorf("server unavailable")
+			applyErr := fmt.Errorf("server unavailable")
 			fakeClient := fake.NewClientBuilder().
 				WithScheme(s).
 				WithObjects(tekPlr).
 				WithInterceptorFuncs(interceptor.Funcs{
-					Patch: func(_ context.Context, _ client.WithWatch, _ client.Object, _ client.Patch, _ ...client.PatchOption) error {
-						return patchErr
+					Apply: func(_ context.Context, _ client.WithWatch, _ runtime.ApplyConfiguration, _ ...client.ApplyOption) error {
+						return applyErr
 					},
 				}).
 				Build()
@@ -532,6 +555,7 @@ var _ = Describe("PipelineRun", func() {
 			stopped, err := p.Stop(ctx, fakeClient, nil, jobframework.StopReasonWorkloadEvicted, "evicted")
 			Expect(err).To(MatchError("server unavailable"))
 			Expect(stopped).To(BeFalse())
+			Expect(p.Spec.Status).To(BeEmpty())
 		})
 	})
 })
