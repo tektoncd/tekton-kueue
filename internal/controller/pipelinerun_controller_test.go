@@ -18,6 +18,7 @@ package controller
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -512,7 +513,7 @@ var _ = Describe("PipelineRun", func() {
 			Expect(string(updated.Spec.Status)).To(Equal(string(tekv1.PipelineRunSpecStatusStoppedRunFinally)))
 		})
 
-		It("should preserve existing finalizers when stopping", func(ctx context.Context) {
+		It("should preserve existing fields when stopping", func(ctx context.Context) {
 			const existingFinalizer = "tekton.dev/pipeline"
 			p := newTestPipelineRun(func(plr *tekv1.PipelineRun) {
 				plr.Spec.Status = ""
@@ -529,10 +530,48 @@ var _ = Describe("PipelineRun", func() {
 			Expect(err).NotTo(HaveOccurred())
 			Expect(stopped).To(BeTrue())
 
+			By("checking the only difference is in the spec.status field")
 			var updated tekv1.PipelineRun
 			Expect(fakeClient.Get(ctx, client.ObjectKeyFromObject(tekPlr), &updated)).To(Succeed())
-			Expect(string(updated.Spec.Status)).To(Equal(string(tekv1.PipelineRunSpecStatusStoppedRunFinally)))
-			Expect(updated.Finalizers).To(Equal([]string{existingFinalizer}))
+			tekPlr.Spec.Status = tekv1.PipelineRunSpecStatusStoppedRunFinally
+			Expect(updated.Annotations).To(Equal(tekPlr.Annotations))
+			Expect(updated.Labels).To(Equal(tekPlr.Labels))
+			Expect(updated.Spec).To(Equal(tekPlr.Spec))
+			Expect(updated.Status).To(Equal(tekPlr.Status))
+		})
+
+		It("should only request to own the spec.status field", func(ctx context.Context) {
+			p := newTestPipelineRun()
+			tekPlr := (*tekv1.PipelineRun)(p)
+
+			var applied map[string]any
+			fakeClient := fake.NewClientBuilder().
+				WithInterceptorFuncs(interceptor.Funcs{
+					Apply: func(ctx context.Context, c client.WithWatch, obj runtime.ApplyConfiguration, opts ...client.ApplyOption) error {
+						data, err := json.Marshal(obj)
+						Expect(err).NotTo(HaveOccurred())
+						Expect(json.Unmarshal(data, &applied)).To(Succeed())
+						return c.Apply(ctx, obj, opts...)
+					},
+				}).
+				WithScheme(s).
+				WithObjects(tekPlr).
+				Build()
+
+			stopped, err := p.Stop(ctx, fakeClient, nil, jobframework.StopReasonWorkloadEvicted, "evicted")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(stopped).To(BeTrue())
+			Expect(applied).To(Equal(map[string]any{
+				"apiVersion": tekPlr.APIVersion,
+				"kind":       tekPlr.Kind,
+				"metadata": map[string]any{
+					"name":      tekPlr.Name,
+					"namespace": tekPlr.Namespace,
+				},
+				"spec": map[string]any{
+					"status": string(tekv1.PipelineRunSpecStatusStoppedRunFinally),
+				},
+			}))
 		})
 
 		It("should return error when the apply fails", func(ctx context.Context) {

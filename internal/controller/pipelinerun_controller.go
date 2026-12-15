@@ -129,8 +129,8 @@ func (p *PipelineRun) Stop(ctx context.Context, c client.Client, _ []podset.PodS
 	// Apply only identity + spec.status so we claim ownership of that field
 	u := &unstructured.Unstructured{
 		Object: map[string]any{
-			"apiVersion": PLRGVK.GroupVersion().String(),
-			"kind":       PLRGVK.Kind,
+			"apiVersion": plr.APIVersion,
+			"kind":       plr.Kind,
 			"metadata": map[string]any{
 				"name":      plr.Name,
 				"namespace": plr.Namespace,
