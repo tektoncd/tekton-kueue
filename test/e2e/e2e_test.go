@@ -611,6 +611,60 @@ var _ = Describe("Manager", Ordered, func() {
 		})
 	})
 
+	// Forces a Pending PipelineRun into the unsuspended/running path while its
+	// Workload is still unadmitted (blocking queue). Kueue then calls Stop with
+	// StopReasonNotAdmitted, which sets spec.status=StoppedRunFinally.
+	Context("PipelineRun Stop when forced out of Pending", Ordered, func() {
+		const controllerMgr = "KueuePipelineRunController"
+		var plr *tekv1.PipelineRun
+
+		It("creates a pending PipelineRun on the blocking queue", func(ctx context.Context) {
+			plr = plrTemplate.DeepCopy()
+			plr.Labels = map[string]string{
+				common.QueueLabel: "blocking-pipelines-queue",
+			}
+
+			Eventually(func() error {
+				return k8sClient.Create(ctx, plr)
+			}, 90*time.Second, 3*time.Second).Should(Succeed())
+
+			EnsurePipelineRunSpecStatusIs(
+				tekv1.PipelineRunSpecStatusPending,
+				plr,
+				k8sClient,
+				ctx,
+			)
+			Eventually(func(g Gomega) {
+				_, err := GetOwnedWorkload(k8sClient, plr, ctx)
+				g.Expect(err).NotTo(HaveOccurred())
+			}, 15*time.Second, time.Second).Should(Succeed())
+		})
+
+		It("stops the PipelineRun after clearing Pending", func(ctx context.Context) {
+			// Use Update (not merge patch): spec.status has omitempty, so a merge
+			// patch of "" would omit the field and leave Pending unchanged.
+			Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(plr), plr)).To(Succeed())
+			plr.Spec.Status = ""
+			Expect(k8sClient.Update(ctx, plr)).To(Succeed())
+
+			Eventually(func(g Gomega) {
+				g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(plr), plr)).To(Succeed())
+				g.Expect(string(plr.Spec.Status)).To(Equal(string(tekv1.PipelineRunSpecStatusStoppedRunFinally)))
+			}, 30*time.Second, time.Second).Should(Succeed())
+
+			var stopEntry *metav1.ManagedFieldsEntry
+			for i := range plr.ManagedFields {
+				if plr.ManagedFields[i].Manager == controllerMgr {
+					stopEntry = &plr.ManagedFields[i]
+					break
+				}
+			}
+			Expect(stopEntry).NotTo(BeNil(), "expected managedFields entry for %s", controllerMgr)
+			Expect(stopEntry.FieldsV1).NotTo(BeNil())
+			Expect(string(stopEntry.FieldsV1.GetRawBytes())).To(Equal(`{"f:spec":{"f:status":{}}}`))
+		})
+	})
+
 	Context("Reload Config when ConfigMap is updated", Ordered, Label("config", "smoke"), func() {
 		queueName := "my-updated-queue"
 		kueueConfig := config.Config{
