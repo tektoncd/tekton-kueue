@@ -31,7 +31,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 
 	"k8s.io/apimachinery/pkg/api/resource"
-	"k8s.io/utils/ptr"
 	kapi "knative.dev/pkg/apis"
 
 	kueueconfig "sigs.k8s.io/kueue/apis/config/v1beta2"
@@ -280,7 +279,7 @@ func (p *PipelineRun) parseResourcesRequestsAnnotation(k, v string) (*corev1.Res
 			fmt.Sprintf("negative resource quantity in annotation %s=%q is not allowed", k, v))
 	}
 
-	return ptr.To(corev1.ResourceName(t)), &q, nil
+	return new(corev1.ResourceName(t)), &q, nil
 }
 
 // PodsReady implements jobframework.GenericJob.

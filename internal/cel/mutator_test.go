@@ -7,8 +7,6 @@ import (
 
 	. "github.com/onsi/gomega"
 	tekv1 "github.com/tektoncd/pipeline/pkg/apis/pipeline/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/utils/ptr"
 )
 
 // Common test constants to reduce duplication
@@ -911,12 +909,10 @@ func TestCELMutator_Mutate(t *testing.T) {
 
 			// Create PipelineRun with initial state
 			pipelineRun := &tekv1.PipelineRun{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:        "test-pipeline",
-					Namespace:   namespace,
-					Labels:      maps.Clone(tt.initialLabels),
-					Annotations: maps.Clone(tt.initialAnnotations),
-				},
+				Name:        "test-pipeline",
+				Namespace:   namespace,
+				Labels:      maps.Clone(tt.initialLabels),
+				Annotations: maps.Clone(tt.initialAnnotations),
 				Spec: tekv1.PipelineRunSpec{
 					PipelineRef: &tekv1.PipelineRef{
 						Name: "test-pipeline",
@@ -975,17 +971,17 @@ func TestCELMutator_Mutate_ManagedBy(t *testing.T) {
 		{
 			name:              "managedBy sets Spec.ManagedBy",
 			expressions:       []string{`managedBy("my-custom-controller.io")`},
-			expectedManagedBy: ptr.To("my-custom-controller.io"),
+			expectedManagedBy: new("my-custom-controller.io"),
 		},
 		{
 			name:              "multiKueue sets Spec.ManagedBy to multikueue value",
 			expressions:       []string{`multiKueue()`},
-			expectedManagedBy: ptr.To("kueue.x-k8s.io/multikueue"),
+			expectedManagedBy: new("kueue.x-k8s.io/multikueue"),
 		},
 		{
 			name:              "multiKueue with queue sets both managedBy and queue label",
 			expressions:       []string{`multiKueue("mk-queue")`},
-			expectedManagedBy: ptr.To("kueue.x-k8s.io/multikueue"),
+			expectedManagedBy: new("kueue.x-k8s.io/multikueue"),
 			expectedLabels: map[string]string{
 				"kueue.x-k8s.io/queue-name": "mk-queue",
 			},
@@ -996,7 +992,7 @@ func TestCELMutator_Mutate_ManagedBy(t *testing.T) {
 			initialLabels: map[string]string{
 				"pipelinesascode.tekton.dev/event-type": "build",
 			},
-			expectedManagedBy: ptr.To("kueue.x-k8s.io/multikueue"),
+			expectedManagedBy: new("kueue.x-k8s.io/multikueue"),
 		},
 		{
 			name:        "conditional multiKueue - false branch does not set managedBy",
@@ -1012,7 +1008,7 @@ func TestCELMutator_Mutate_ManagedBy(t *testing.T) {
 		{
 			name:              "multiKueue combined with other mutations",
 			expressions:       []string{`[multiKueue(), resource("cpu", 2)]`},
-			expectedManagedBy: ptr.To("kueue.x-k8s.io/multikueue"),
+			expectedManagedBy: new("kueue.x-k8s.io/multikueue"),
 			expectedAnnotations: map[string]string{
 				"kueue.konflux-ci.dev/requests-cpu": "2",
 			},
@@ -1023,7 +1019,7 @@ func TestCELMutator_Mutate_ManagedBy(t *testing.T) {
 			initialLabels: map[string]string{
 				"pipelinesascode.tekton.dev/event-type": "build",
 			},
-			expectedManagedBy: ptr.To("kueue.x-k8s.io/multikueue"),
+			expectedManagedBy: new("kueue.x-k8s.io/multikueue"),
 			expectedLabels: map[string]string{
 				"pipelinesascode.tekton.dev/event-type": "build",
 				"kueue.x-k8s.io/queue-name":             "mk-queue",
@@ -1036,11 +1032,9 @@ func TestCELMutator_Mutate_ManagedBy(t *testing.T) {
 			g := NewWithT(t)
 
 			pipelineRun := &tekv1.PipelineRun{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      "test-pipeline",
-					Namespace: "test-namespace",
-					Labels:    maps.Clone(tt.initialLabels),
-				},
+				Name:      "test-pipeline",
+				Namespace: "test-namespace",
+				Labels:    maps.Clone(tt.initialLabels),
 				Spec: tekv1.PipelineRunSpec{
 					PipelineRef: &tekv1.PipelineRef{Name: "test-pipeline"},
 				},
@@ -1095,10 +1089,8 @@ func TestCELMutator_Mutate_ValidationError(t *testing.T) {
 
 	// PipelineRun with neither pipelineRef nor pipelineSpec is invalid
 	pipelineRun := &tekv1.PipelineRun{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      "test-pipeline",
-			Namespace: "test-namespace",
-		},
+		Name:      "test-pipeline",
+		Namespace: "test-namespace",
 	}
 
 	err = mutator.Mutate(pipelineRun)
@@ -1119,10 +1111,8 @@ func TestCELMutator_EmptyPrograms(t *testing.T) {
 	mutator := NewCELMutator([]*CompiledProgram{})
 
 	pipelineRun := &tekv1.PipelineRun{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      "test-pipeline",
-			Namespace: "test-namespace",
-		},
+		Name:      "test-pipeline",
+		Namespace: "test-namespace",
 	}
 
 	err := mutator.Mutate(pipelineRun)

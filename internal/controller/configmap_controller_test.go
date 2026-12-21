@@ -28,7 +28,6 @@ import (
 	"github.com/konflux-ci/tekton-kueue/pkg/common"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
@@ -93,10 +92,8 @@ var _ = Describe("ConfigMapReconciler", func() {
 
 		It("should return success when ConfigMap exists but config key is missing", func(ctx context.Context) {
 			cm := &corev1.ConfigMap{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      common.ConfigMapName,
-					Namespace: "tekton-kueue",
-				},
+				Name:      common.ConfigMapName,
+				Namespace: "tekton-kueue",
 				Data: map[string]string{
 					"other-key": "some-value",
 				},
@@ -109,10 +106,8 @@ var _ = Describe("ConfigMapReconciler", func() {
 
 		It("should requeue when config YAML is invalid", func(ctx context.Context) {
 			cm := &corev1.ConfigMap{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      common.ConfigMapName,
-					Namespace: "tekton-kueue",
-				},
+				Name:      common.ConfigMapName,
+				Namespace: "tekton-kueue",
 				Data: map[string]string{
 					common.ConfigKey: "invalid: yaml: [:",
 				},
@@ -127,10 +122,8 @@ var _ = Describe("ConfigMapReconciler", func() {
 
 		It("should requeue when config validation fails (empty queue name)", func(ctx context.Context) {
 			cm := &corev1.ConfigMap{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      common.ConfigMapName,
-					Namespace: "tekton-kueue",
-				},
+				Name:      common.ConfigMapName,
+				Namespace: "tekton-kueue",
 				Data: map[string]string{
 					common.ConfigKey: "multiKueueOverride: true",
 				},
@@ -145,10 +138,8 @@ var _ = Describe("ConfigMapReconciler", func() {
 
 		It("should update the store successfully with valid config", func(ctx context.Context) {
 			cm := &corev1.ConfigMap{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      common.ConfigMapName,
-					Namespace: "tekton-kueue",
-				},
+				Name:      common.ConfigMapName,
+				Namespace: "tekton-kueue",
 				Data: map[string]string{
 					common.ConfigKey: "queueName: test-queue\nmultiKueueOverride: false",
 				},

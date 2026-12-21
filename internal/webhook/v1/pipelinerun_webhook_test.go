@@ -143,13 +143,11 @@ var _ = Describe("PipelineRun Webhook", func() {
 							{
 								Name: "echo",
 								TaskSpec: &tektondevv1.EmbeddedTask{
-									TaskSpec: tektondevv1.TaskSpec{
-										Steps: []tektondevv1.Step{
-											{
-												Name:   "echo",
-												Image:  "alpine:latest",
-												Script: "echo hello",
-											},
+									Steps: []tektondevv1.Step{
+										{
+											Name:   "echo",
+											Image:  "alpine:latest",
+											Script: "echo hello",
 										},
 									},
 								},
@@ -234,19 +232,17 @@ var _ = Describe("PipelineRun Webhook", func() {
 									},
 								},
 								TaskSpec: &tektondevv1.EmbeddedTask{
-									TaskSpec: tektondevv1.TaskSpec{
-										Params: []tektondevv1.ParamSpec{
-											{
-												Name: "enable-cache-proxy",
-												// Type field is NOT set
-											},
+									Params: []tektondevv1.ParamSpec{
+										{
+											Name: "enable-cache-proxy",
+											// Type field is NOT set
 										},
-										Steps: []tektondevv1.Step{
-											{
-												Name:   "echo",
-												Image:  "alpine:latest",
-												Script: "echo $(params.enable-cache-proxy)",
-											},
+									},
+									Steps: []tektondevv1.Step{
+										{
+											Name:   "echo",
+											Image:  "alpine:latest",
+											Script: "echo $(params.enable-cache-proxy)",
 										},
 									},
 								},
@@ -410,10 +406,8 @@ var fieldsWeNeverTouch = []string{
 
 func makeAdmissionRequest(raw []byte) admission.Request {
 	return admission.Request{
-		AdmissionRequest: admissionv1.AdmissionRequest{
-			Object:    k8sruntime.RawExtension{Raw: raw},
-			Operation: admissionv1.Create,
-		},
+		Object:    k8sruntime.RawExtension{Raw: raw},
+		Operation: admissionv1.Create,
 	}
 }
 

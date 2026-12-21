@@ -30,7 +30,7 @@ type Config struct {
 	MultiKueueOverride bool `json:"multiKueueOverride,omitempty"`
 
 	// CEL contains optional CEL expressions for dynamic PipelineRun mutation.
-	CEL CEL `json:"cel,omitempty"`
+	CEL CEL `json:"cel"`
 }
 
 // CEL holds a list of CEL expressions that are evaluated against each

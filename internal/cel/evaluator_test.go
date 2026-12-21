@@ -6,16 +6,13 @@ import (
 
 	. "github.com/onsi/gomega"
 	tekv1 "github.com/tektoncd/pipeline/pkg/apis/pipeline/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 func TestCompiledProgram_Evaluate_TypeSafety(t *testing.T) {
 	// Create a sample PipelineRun
 	pipelineRun := &tekv1.PipelineRun{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      "test-pipeline",
-			Namespace: "test-namespace",
-		},
+		Name:      "test-pipeline",
+		Namespace: "test-namespace",
 		Spec: tekv1.PipelineRunSpec{
 			PipelineRef: &tekv1.PipelineRef{
 				Name: "test-pipeline",
@@ -92,12 +89,10 @@ func TestCompiledProgram_Evaluate_TypeSafety(t *testing.T) {
 			name:       "pacEventType variable with existing label",
 			expression: `annotation("event-type", pacEventType)`,
 			pipelineRun: &tekv1.PipelineRun{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      "test-pipeline",
-					Namespace: "test-namespace",
-					Labels: map[string]string{
-						"pipelinesascode.tekton.dev/event-type": "push",
-					},
+				Name:      "test-pipeline",
+				Namespace: "test-namespace",
+				Labels: map[string]string{
+					"pipelinesascode.tekton.dev/event-type": "push",
 				},
 				Spec: tekv1.PipelineRunSpec{
 					PipelineRef: &tekv1.PipelineRef{
@@ -121,12 +116,10 @@ func TestCompiledProgram_Evaluate_TypeSafety(t *testing.T) {
 			name:       "pacTestEventType variable with existing label",
 			expression: `annotation("test-event-type", pacTestEventType)`,
 			pipelineRun: &tekv1.PipelineRun{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      "test-pipeline",
-					Namespace: "test-namespace",
-					Labels: map[string]string{
-						"pac.test.appstudio.openshift.io/event-type": "unit-test",
-					},
+				Name:      "test-pipeline",
+				Namespace: "test-namespace",
+				Labels: map[string]string{
+					"pac.test.appstudio.openshift.io/event-type": "unit-test",
 				},
 				Spec: tekv1.PipelineRunSpec{
 					PipelineRef: &tekv1.PipelineRef{
@@ -174,12 +167,10 @@ func TestCompiledProgram_Evaluate_TypeSafety(t *testing.T) {
 			name:       "conditional expression with pacEventType",
 			expression: `pacEventType == "push" ? label("trigger", "push-event") : label("trigger", "other-event")`,
 			pipelineRun: &tekv1.PipelineRun{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      "test-pipeline",
-					Namespace: "test-namespace",
-					Labels: map[string]string{
-						"pipelinesascode.tekton.dev/event-type": "push",
-					},
+				Name:      "test-pipeline",
+				Namespace: "test-namespace",
+				Labels: map[string]string{
+					"pipelinesascode.tekton.dev/event-type": "push",
 				},
 				Spec: tekv1.PipelineRunSpec{
 					PipelineRef: &tekv1.PipelineRef{
@@ -195,12 +186,10 @@ func TestCompiledProgram_Evaluate_TypeSafety(t *testing.T) {
 			name:       "conditional expression with pacTestEventType",
 			expression: `pacTestEventType != "" ? label("test-type", pacTestEventType) : label("test-type", "none")`,
 			pipelineRun: &tekv1.PipelineRun{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      "test-pipeline",
-					Namespace: "test-namespace",
-					Labels: map[string]string{
-						"pac.test.appstudio.openshift.io/event-type": "integration-test",
-					},
+				Name:      "test-pipeline",
+				Namespace: "test-namespace",
+				Labels: map[string]string{
+					"pac.test.appstudio.openshift.io/event-type": "integration-test",
 				},
 				Spec: tekv1.PipelineRunSpec{
 					PipelineRef: &tekv1.PipelineRef{
@@ -216,13 +205,11 @@ func TestCompiledProgram_Evaluate_TypeSafety(t *testing.T) {
 			name:       "multiple variables in one expression",
 			expression: `[annotation("namespace", plrNamespace), annotation("event", pacEventType), annotation("test-event", pacTestEventType)]`,
 			pipelineRun: &tekv1.PipelineRun{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      "test-pipeline",
-					Namespace: "test-namespace",
-					Labels: map[string]string{
-						"pipelinesascode.tekton.dev/event-type":      "pull_request",
-						"pac.test.appstudio.openshift.io/event-type": "e2e-test",
-					},
+				Name:      "test-pipeline",
+				Namespace: "test-namespace",
+				Labels: map[string]string{
+					"pipelinesascode.tekton.dev/event-type":      "pull_request",
+					"pac.test.appstudio.openshift.io/event-type": "e2e-test",
 				},
 				Spec: tekv1.PipelineRunSpec{
 					PipelineRef: &tekv1.PipelineRef{
