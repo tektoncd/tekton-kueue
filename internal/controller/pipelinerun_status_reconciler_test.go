@@ -25,7 +25,6 @@ import (
 	. "github.com/onsi/gomega"
 	tekv1 "github.com/tektoncd/pipeline/pkg/apis/pipeline/v1"
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/utils/ptr"
@@ -67,10 +66,8 @@ var _ = Describe("pipelineRunStatusReconciler", func() {
 
 		It("should skip PipelineRun that is not pending", func(ctx context.Context) {
 			plr := &tekv1.PipelineRun{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      "test-plr",
-					Namespace: "default",
-				},
+				Name:      "test-plr",
+				Namespace: "default",
 				Spec: tekv1.PipelineRunSpec{
 					ManagedBy: ptr.To(common.ManagedByMultiKueueLabel),
 				},
@@ -93,10 +90,8 @@ var _ = Describe("pipelineRunStatusReconciler", func() {
 
 		It("should skip PipelineRun that already has a Succeeded condition", func(ctx context.Context) {
 			plr := &tekv1.PipelineRun{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      "test-plr",
-					Namespace: "default",
-				},
+				Name:      "test-plr",
+				Namespace: "default",
 				Spec: tekv1.PipelineRunSpec{
 					Status:    tekv1.PipelineRunSpecStatusPending,
 					ManagedBy: ptr.To(common.ManagedByMultiKueueLabel),
@@ -127,10 +122,8 @@ var _ = Describe("pipelineRunStatusReconciler", func() {
 
 		It("should skip pending PipelineRun without managedBy", func(ctx context.Context) {
 			plr := &tekv1.PipelineRun{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      "test-plr",
-					Namespace: "default",
-				},
+				Name:      "test-plr",
+				Namespace: "default",
 				Spec: tekv1.PipelineRunSpec{
 					Status: tekv1.PipelineRunSpecStatusPending,
 				},
@@ -153,13 +146,11 @@ var _ = Describe("pipelineRunStatusReconciler", func() {
 
 		It("should skip pending PipelineRun with non-MultiKueue managedBy", func(ctx context.Context) {
 			plr := &tekv1.PipelineRun{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      "test-plr",
-					Namespace: "default",
-				},
+				Name:      "test-plr",
+				Namespace: "default",
 				Spec: tekv1.PipelineRunSpec{
 					Status:    tekv1.PipelineRunSpecStatusPending,
-					ManagedBy: ptr.To("some-other-controller"),
+					ManagedBy: new("some-other-controller"),
 				},
 			}
 			fakeClient := fake.NewClientBuilder().
@@ -180,10 +171,8 @@ var _ = Describe("pipelineRunStatusReconciler", func() {
 
 		It("should set PipelineRunPending condition on MultiKueue-managed PipelineRun with no conditions", func(ctx context.Context) {
 			plr := &tekv1.PipelineRun{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      "test-plr",
-					Namespace: "default",
-				},
+				Name:      "test-plr",
+				Namespace: "default",
 				Spec: tekv1.PipelineRunSpec{
 					Status:    tekv1.PipelineRunSpecStatusPending,
 					ManagedBy: ptr.To(common.ManagedByMultiKueueLabel),
@@ -212,10 +201,8 @@ var _ = Describe("pipelineRunStatusReconciler", func() {
 
 		It("should return error when status update fails", func(ctx context.Context) {
 			plr := &tekv1.PipelineRun{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      "test-plr",
-					Namespace: "default",
-				},
+				Name:      "test-plr",
+				Namespace: "default",
 				Spec: tekv1.PipelineRunSpec{
 					Status:    tekv1.PipelineRunSpecStatusPending,
 					ManagedBy: ptr.To(common.ManagedByMultiKueueLabel),
@@ -258,7 +245,7 @@ var _ = Describe("needsPendingStatusCondition", func() {
 		plr := &tekv1.PipelineRun{
 			Spec: tekv1.PipelineRunSpec{
 				Status:    tekv1.PipelineRunSpecStatusPending,
-				ManagedBy: ptr.To("some-other-controller"),
+				ManagedBy: new("some-other-controller"),
 			},
 		}
 		Expect(needsPendingStatusCondition(plr)).To(BeFalse())

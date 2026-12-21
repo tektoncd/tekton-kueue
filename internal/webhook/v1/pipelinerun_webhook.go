@@ -164,12 +164,10 @@ func (d *pipelineRunCustomDefaulter) Default(ctx context.Context, obj runtime.Ob
 	}
 	for _, mutator := range mutators {
 		if err := mutator.Mutate(plr); err != nil {
-			var validationErr *cel.ValidationError
-			if errors.As(err, &validationErr) {
+			if validationErr, ok := errors.AsType[*cel.ValidationError](err); ok {
 				return k8serrors.NewBadRequest(validationErr.Error())
 			}
-			var evaluationErr *cel.EvaluationError
-			if errors.As(err, &evaluationErr) {
+			if evaluationErr, ok := errors.AsType[*cel.EvaluationError](err); ok {
 				return k8serrors.NewInternalError(evaluationErr)
 			}
 			return err

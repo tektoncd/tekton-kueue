@@ -120,7 +120,7 @@ func createMutationFunction(name string, mutationType MutationType, returnType *
 				}
 
 				// Create strongly-typed MutationRequest structure as map
-				mutationMap := map[string]interface{}{
+				mutationMap := map[string]any{
 					fieldType:  string(mutationType),
 					fieldKey:   key,
 					fieldValue: value,
@@ -179,7 +179,7 @@ func createResourceMutationFunction(name string, mutationType MutationType, retu
 
 				// Create strongly-typed MutationRequest structure as map
 				// Note: This mutation type creates annotations but with special summing behavior for duplicates
-				mutationMap := map[string]interface{}{
+				mutationMap := map[string]any{
 					fieldType:  string(mutationType),
 					fieldKey:   "kueue.konflux-ci.dev/requests-" + key,
 					fieldValue: value,
@@ -207,7 +207,7 @@ func createPriorityMutationFunction(name string, returnType *cel.Type) cel.EnvOp
 				}
 
 				// Create strongly-typed MutationRequest structure as map with hardcoded key
-				mutationMap := map[string]interface{}{
+				mutationMap := map[string]any{
 					fieldType:  string(MutationTypeLabel),
 					fieldKey:   "kueue.x-k8s.io/priority-class",
 					fieldValue: value,
@@ -237,7 +237,7 @@ func createManagedByFunction(name string, returnType *cel.Type) cel.EnvOption {
 					return types.NewErr("%s value cannot be empty", name)
 				}
 
-				mutationMap := map[string]interface{}{
+				mutationMap := map[string]any{
 					fieldType:  string(MutationTypeManagedBy),
 					fieldKey:   MutationKeyManagedBy,
 					fieldValue: value,
@@ -261,7 +261,7 @@ func createMultiKueueFunction(name string, returnType *cel.Type) cel.EnvOption {
 			[]*cel.Type{},
 			returnType,
 			cel.FunctionBinding(func(args ...ref.Val) ref.Val {
-				mutationMap := map[string]interface{}{
+				mutationMap := map[string]any{
 					fieldType:  string(MutationTypeMultiKueue),
 					fieldKey:   MutationKeyManagedBy, // required by evaluator but unused — mutator hardcodes Spec.ManagedBy
 					fieldValue: "",
@@ -286,7 +286,7 @@ func createMultiKueueFunction(name string, returnType *cel.Type) cel.EnvOption {
 					return types.NewErr("%s queue name validation failed: %v", name, err)
 				}
 
-				mutationMap := map[string]interface{}{
+				mutationMap := map[string]any{
 					fieldType:  string(MutationTypeMultiKueue),
 					fieldKey:   MutationKeyManagedBy, // required by evaluator but unused — mutator hardcodes Spec.ManagedBy
 					fieldValue: queueName,

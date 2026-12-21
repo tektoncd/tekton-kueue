@@ -125,9 +125,7 @@ var _ = Describe("Manager", Ordered, func() {
 
 		By(fmt.Sprintf("Creating a namespace: %s", nsName), func() {
 			ns := &corev1.Namespace{
-				ObjectMeta: metav1.ObjectMeta{
-					Name: nsName,
-				},
+				Name: nsName,
 			}
 			Expect(k8sClient.Create(ctx, ns)).To(Satisfy(func(err error) bool {
 				return err == nil || kerrors.IsAlreadyExists(err)
@@ -246,23 +244,19 @@ var _ = Describe("Manager", Ordered, func() {
 	SetDefaultEventuallyPollingInterval(time.Second)
 
 	plrTemplate := &tekv1.PipelineRun{
-		ObjectMeta: metav1.ObjectMeta{
-			GenerateName: "pipeline-",
-			Namespace:    "test-ns",
-		},
+		GenerateName: "pipeline-",
+		Namespace:    "test-ns",
 		Spec: tekv1.PipelineRunSpec{
 			PipelineSpec: &tekv1.PipelineSpec{
 				Tasks: []tekv1.PipelineTask{
 					{
 						Name: "hello-world",
 						TaskSpec: &tekv1.EmbeddedTask{
-							TaskSpec: tekv1.TaskSpec{
-								Steps: []tekv1.Step{
-									{
-										Name:    "hello-world",
-										Image:   "registry.access.redhat.com/ubi9/ubi-micro:latest",
-										Command: []string{"echo", "hello-world"},
-									},
+							Steps: []tekv1.Step{
+								{
+									Name:    "hello-world",
+									Image:   "registry.access.redhat.com/ubi9/ubi-micro:latest",
+									Command: []string{"echo", "hello-world"},
 								},
 							},
 						},
@@ -672,11 +666,9 @@ var _ = Describe("Manager", Ordered, func() {
 		}
 
 		cfgMap := &corev1.ConfigMap{
-			ObjectMeta: metav1.ObjectMeta{
-				Name:      common.ConfigMapName,
-				Namespace: "tekton-kueue",
-			},
-			Data: map[string]string{},
+			Name:      common.ConfigMapName,
+			Namespace: "tekton-kueue",
+			Data:      map[string]string{},
 		}
 
 		It("Updated Queue Label must be applied on pipelinerun", func(ctx context.Context) {
@@ -714,11 +706,9 @@ var _ = Describe("Manager", Ordered, func() {
 		}
 
 		cfgMap := &corev1.ConfigMap{
-			ObjectMeta: metav1.ObjectMeta{
-				Name:      common.ConfigMapName,
-				Namespace: "tekton-kueue",
-			},
-			Data: map[string]string{},
+			Name:      common.ConfigMapName,
+			Namespace: "tekton-kueue",
+			Data:      map[string]string{},
 		}
 
 		It("should set ManagedBy on created PipelineRun", func(ctx context.Context) {
@@ -751,11 +741,9 @@ var _ = Describe("Manager", Ordered, func() {
 		}
 
 		cfgMap := &corev1.ConfigMap{
-			ObjectMeta: metav1.ObjectMeta{
-				Name:      common.ConfigMapName,
-				Namespace: "tekton-kueue",
-			},
-			Data: map[string]string{},
+			Name:      common.ConfigMapName,
+			Namespace: "tekton-kueue",
+			Data:      map[string]string{},
 		}
 
 		It("Updated Queue Label must not be applied on pipelinerun", func(ctx context.Context) {

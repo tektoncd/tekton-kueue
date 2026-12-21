@@ -68,7 +68,7 @@ func (cp *CompiledProgram) Evaluate(pipelineRun *tekv1.PipelineRun) ([]*Mutation
 		pacEventType = pipelineRun.Labels["pipelinesascode.tekton.dev/event-type"]
 		pacTestEventType = pipelineRun.Labels["pac.test.appstudio.openshift.io/event-type"]
 	}
-	vars := map[string]interface{}{
+	vars := map[string]any{
 		"pipelineRun":      pipelineRunMap,
 		"plrNamespace":     pipelineRun.Namespace,
 		"pacEventType":     pacEventType,
@@ -112,7 +112,7 @@ func convertToMutationRequests(result ref.Val) ([]*MutationRequest, error) {
 
 	// Handle different return types
 	switch v := nativeResult.(type) {
-	case []interface{}:
+	case []any:
 		// Handle Go slice (from CEL list)
 		mutations, err := convertListToMutations(v)
 		if err != nil {
@@ -122,7 +122,7 @@ func convertToMutationRequests(result ref.Val) ([]*MutationRequest, error) {
 
 	case []ref.Val:
 		// Handle CEL list type containing ref.Val items
-		nativeList := make([]interface{}, len(v))
+		nativeList := make([]any, len(v))
 		for i, item := range v {
 			nativeList[i] = item.Value()
 		}
@@ -132,7 +132,7 @@ func convertToMutationRequests(result ref.Val) ([]*MutationRequest, error) {
 		}
 		return mutations, nil
 
-	case map[string]interface{}:
+	case map[string]any:
 		// Single MutationRequest-compatible map
 		mutation, err := convertSingleMutation(v)
 		if err != nil {
@@ -146,7 +146,7 @@ func convertToMutationRequests(result ref.Val) ([]*MutationRequest, error) {
 }
 
 // convertListToMutations converts a list of items to []MutationRequest
-func convertListToMutations(items []interface{}) ([]*MutationRequest, error) {
+func convertListToMutations(items []any) ([]*MutationRequest, error) {
 	mutations := make([]*MutationRequest, 0, len(items))
 	for i, item := range items {
 		mutation, err := convertSingleMutation(item)
@@ -160,8 +160,8 @@ func convertListToMutations(items []interface{}) ([]*MutationRequest, error) {
 
 // convertSingleMutation converts a single native Go value to MutationRequest with validation
 // Enforces that maps must be MutationRequest-compatible with proper structure
-func convertSingleMutation(val interface{}) (*MutationRequest, error) {
-	mapVal, ok := val.(map[string]interface{})
+func convertSingleMutation(val any) (*MutationRequest, error) {
+	mapVal, ok := val.(map[string]any)
 	if !ok {
 		return nil, fmt.Errorf("expected MutationRequest-compatible map, got %T", val)
 	}
@@ -193,7 +193,7 @@ func convertSingleMutation(val interface{}) (*MutationRequest, error) {
 }
 
 // extractMutationType extracts and validates the mutation type from a map
-func extractMutationType(mapVal map[string]interface{}) (MutationType, error) {
+func extractMutationType(mapVal map[string]any) (MutationType, error) {
 	typeVal, exists := mapVal[fieldType]
 	if !exists {
 		return "", fmt.Errorf("missing required 'type' field")
@@ -213,7 +213,7 @@ func extractMutationType(mapVal map[string]interface{}) (MutationType, error) {
 }
 
 // extractStringField extracts a string field from a map with validation
-func extractStringField(mapVal map[string]interface{}, fieldName string) (string, error) {
+func extractStringField(mapVal map[string]any, fieldName string) (string, error) {
 	fieldVal, exists := mapVal[fieldName]
 	if !exists {
 		return "", fmt.Errorf("missing required '%s' field", fieldName)
@@ -227,12 +227,12 @@ func extractStringField(mapVal map[string]interface{}, fieldName string) (string
 	return fieldStr, nil
 }
 
-func structToCELMap(v interface{}) (map[string]interface{}, error) {
+func structToCELMap(v any) (map[string]any, error) {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return nil, err
 	}
-	var m map[string]interface{}
+	var m map[string]any
 	err = json.Unmarshal(b, &m)
 	return m, err
 }

@@ -38,14 +38,10 @@ import (
 
 func newTestPipelineRun(opts ...func(*tekv1.PipelineRun)) *PipelineRun {
 	plr := &tekv1.PipelineRun{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: tekv1.SchemeGroupVersion.String(),
-			Kind:       "PipelineRun",
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      "test-plr",
-			Namespace: "default",
-		},
+		APIVersion: tekv1.SchemeGroupVersion.String(),
+		Kind:       "PipelineRun",
+		Name:       "test-plr",
+		Namespace:  "default",
 	}
 	for _, o := range opts {
 		o(plr)

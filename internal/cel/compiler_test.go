@@ -314,7 +314,7 @@ func TestReplaceFunction(t *testing.T) {
 			g.Expect(err).NotTo(HaveOccurred(), "Program creation should succeed")
 
 			// Evaluate the expression
-			result, _, err := program.Eval(map[string]interface{}{})
+			result, _, err := program.Eval(map[string]any{})
 			g.Expect(err).NotTo(HaveOccurred(), "Evaluation should succeed")
 
 			// Check the result
@@ -521,7 +521,7 @@ func TestKubernetesKeyValidation(t *testing.T) {
 			g.Expect(err).NotTo(HaveOccurred(), "Program creation should succeed")
 
 			// Evaluate the expression
-			result, _, err := program.Eval(map[string]interface{}{})
+			result, _, err := program.Eval(map[string]any{})
 
 			if tt.expectError {
 				g.Expect(err).To(HaveOccurred(), "Expected evaluation to fail")
@@ -592,12 +592,12 @@ func TestResourceFunction_ValidCases(t *testing.T) {
 	tests := []struct {
 		name       string
 		expression string
-		expected   map[string]interface{}
+		expected   map[string]any
 	}{
 		{
 			name:       "valid resource with positive int",
 			expression: `resource("aws-vm-x", 1000)`,
-			expected: map[string]interface{}{
+			expected: map[string]any{
 				"type":  "resource",
 				"key":   "kueue.konflux-ci.dev/requests-aws-vm-x",
 				"value": "1000",
@@ -606,7 +606,7 @@ func TestResourceFunction_ValidCases(t *testing.T) {
 		{
 			name:       "valid resource with zero value",
 			expression: `resource("aws-vm-y", 0)`,
-			expected: map[string]interface{}{
+			expected: map[string]any{
 				"type":  "resource",
 				"key":   "kueue.konflux-ci.dev/requests-aws-vm-y",
 				"value": "0",
@@ -615,7 +615,7 @@ func TestResourceFunction_ValidCases(t *testing.T) {
 		{
 			name:       "valid resource with simple key",
 			expression: `resource("ibm-vm-z", 2000)`,
-			expected: map[string]interface{}{
+			expected: map[string]any{
 				"type":  "resource",
 				"key":   "kueue.konflux-ci.dev/requests-ibm-vm-z",
 				"value": "2000",
@@ -636,13 +636,13 @@ func TestResourceFunction_ValidCases(t *testing.T) {
 			g.Expect(err).NotTo(HaveOccurred(), "Program creation should succeed")
 
 			// Evaluate the expression
-			result, _, err := program.Eval(map[string]interface{}{})
+			result, _, err := program.Eval(map[string]any{})
 
 			g.Expect(err).NotTo(HaveOccurred(), "Expected evaluation to succeed")
 			g.Expect(result).NotTo(BeNil(), "Expected valid result")
 
 			// Verify the result structure
-			resultMap, ok := result.Value().(map[string]interface{})
+			resultMap, ok := result.Value().(map[string]any)
 			g.Expect(ok).To(BeTrue(), "Result should be a map")
 			g.Expect(resultMap).To(Equal(tt.expected), "Result should match expected structure")
 		})
@@ -701,7 +701,7 @@ func TestResourceFunction_ErrorCases(t *testing.T) {
 			g.Expect(err).NotTo(HaveOccurred(), "Program creation should succeed")
 
 			// Evaluate the expression
-			_, _, err = program.Eval(map[string]interface{}{})
+			_, _, err = program.Eval(map[string]any{})
 
 			g.Expect(err).To(HaveOccurred(), "Expected evaluation to fail")
 			g.Expect(err.Error()).To(ContainSubstring(tt.errorMsg), "Error message should contain expected text")
@@ -718,12 +718,12 @@ func TestManagedByFunction(t *testing.T) {
 	tests := []struct {
 		name       string
 		expression string
-		expected   map[string]interface{}
+		expected   map[string]any
 	}{
 		{
 			name:       "managedBy with custom value",
 			expression: `managedBy("my-custom-controller.io")`,
-			expected: map[string]interface{}{
+			expected: map[string]any{
 				"type":  "managedBy",
 				"key":   "managedBy",
 				"value": "my-custom-controller.io",
@@ -732,7 +732,7 @@ func TestManagedByFunction(t *testing.T) {
 		{
 			name:       "managedBy with multikueue value",
 			expression: `managedBy("kueue.x-k8s.io/multikueue")`,
-			expected: map[string]interface{}{
+			expected: map[string]any{
 				"type":  "managedBy",
 				"key":   "managedBy",
 				"value": "kueue.x-k8s.io/multikueue",
@@ -750,11 +750,11 @@ func TestManagedByFunction(t *testing.T) {
 			program, err := env.Program(ast)
 			g.Expect(err).NotTo(HaveOccurred())
 
-			result, _, err := program.Eval(map[string]interface{}{})
+			result, _, err := program.Eval(map[string]any{})
 			g.Expect(err).NotTo(HaveOccurred())
 			g.Expect(result).NotTo(BeNil())
 
-			resultMap, ok := result.Value().(map[string]interface{})
+			resultMap, ok := result.Value().(map[string]any)
 			g.Expect(ok).To(BeTrue(), "Result should be a map")
 			g.Expect(resultMap).To(Equal(tt.expected))
 		})
@@ -789,7 +789,7 @@ func TestManagedByFunction_ErrorCases(t *testing.T) {
 			program, err := env.Program(ast)
 			g.Expect(err).NotTo(HaveOccurred())
 
-			_, _, err = program.Eval(map[string]interface{}{})
+			_, _, err = program.Eval(map[string]any{})
 			g.Expect(err).To(HaveOccurred())
 			g.Expect(err.Error()).To(ContainSubstring(tt.errorMsg))
 		})
@@ -811,13 +811,13 @@ func TestMultiKueueFunction(t *testing.T) {
 		program, err := env.Program(ast)
 		g.Expect(err).NotTo(HaveOccurred())
 
-		result, _, err := program.Eval(map[string]interface{}{})
+		result, _, err := program.Eval(map[string]any{})
 		g.Expect(err).NotTo(HaveOccurred())
 		g.Expect(result).NotTo(BeNil())
 
-		resultMap, ok := result.Value().(map[string]interface{})
+		resultMap, ok := result.Value().(map[string]any)
 		g.Expect(ok).To(BeTrue(), "Result should be a map")
-		g.Expect(resultMap).To(Equal(map[string]interface{}{
+		g.Expect(resultMap).To(Equal(map[string]any{
 			"type":  "multiKueue",
 			"key":   "managedBy",
 			"value": "",
@@ -833,13 +833,13 @@ func TestMultiKueueFunction(t *testing.T) {
 		program, err := env.Program(ast)
 		g.Expect(err).NotTo(HaveOccurred())
 
-		result, _, err := program.Eval(map[string]interface{}{})
+		result, _, err := program.Eval(map[string]any{})
 		g.Expect(err).NotTo(HaveOccurred())
 		g.Expect(result).NotTo(BeNil())
 
-		resultMap, ok := result.Value().(map[string]interface{})
+		resultMap, ok := result.Value().(map[string]any)
 		g.Expect(ok).To(BeTrue(), "Result should be a map")
-		g.Expect(resultMap).To(Equal(map[string]interface{}{
+		g.Expect(resultMap).To(Equal(map[string]any{
 			"type":  "multiKueue",
 			"key":   "managedBy",
 			"value": "mk-queue",
@@ -880,7 +880,7 @@ func TestMultiKueueFunction_ErrorCases(t *testing.T) {
 		program, err := env.Program(ast)
 		g.Expect(err).NotTo(HaveOccurred())
 
-		_, _, err = program.Eval(map[string]interface{}{})
+		_, _, err = program.Eval(map[string]any{})
 		g.Expect(err).To(HaveOccurred())
 		g.Expect(err.Error()).To(ContainSubstring("multiKueue queue name cannot be empty"))
 	})
@@ -894,7 +894,7 @@ func TestMultiKueueFunction_ErrorCases(t *testing.T) {
 		program, err := env.Program(ast)
 		g.Expect(err).NotTo(HaveOccurred())
 
-		_, _, err = program.Eval(map[string]interface{}{})
+		_, _, err = program.Eval(map[string]any{})
 		g.Expect(err).To(HaveOccurred())
 		g.Expect(err.Error()).To(ContainSubstring("queue name validation failed"))
 	})
@@ -927,7 +927,7 @@ func TestResourceFunctionIntegration(t *testing.T) {
 			g.Expect(err).NotTo(HaveOccurred(), "Program creation should succeed")
 
 			// Evaluate the expression
-			result, _, err := program.Eval(map[string]interface{}{})
+			result, _, err := program.Eval(map[string]any{})
 			g.Expect(err).NotTo(HaveOccurred(), "Program should evaluate successfully")
 			g.Expect(result).NotTo(BeNil(), "Program should return a valid result")
 		})

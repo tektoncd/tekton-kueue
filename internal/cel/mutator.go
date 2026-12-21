@@ -167,7 +167,7 @@ func mutate(pipelineRun *tekv1.PipelineRun, mutation *MutationRequest) (*tekv1.P
 		// Store the summed value back as string
 		pipelineRun.Annotations[mutation.Key] = strconv.Itoa(newValue)
 	case MutationTypeManagedBy:
-		pipelineRun.Spec.ManagedBy = ptr.To(mutation.Value)
+		pipelineRun.Spec.ManagedBy = new(mutation.Value)
 	case MutationTypeMultiKueue:
 		pipelineRun.Spec.ManagedBy = ptr.To(common.ManagedByMultiKueueLabel)
 		if mutation.Value != "" {
