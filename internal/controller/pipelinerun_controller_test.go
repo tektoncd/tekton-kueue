@@ -18,6 +18,7 @@ package controller
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -512,19 +513,80 @@ var _ = Describe("PipelineRun", func() {
 			Expect(string(updated.Spec.Status)).To(Equal(string(tekv1.PipelineRunSpecStatusStoppedRunFinally)))
 		})
 
-		It("should return error when the patch fails", func(ctx context.Context) {
+		It("should preserve existing fields when stopping", func(ctx context.Context) {
+			const existingFinalizer = "tekton.dev/pipeline"
+			p := newTestPipelineRun(func(plr *tekv1.PipelineRun) {
+				plr.Spec.Status = ""
+				plr.Finalizers = []string{existingFinalizer}
+			})
+			tekPlr := (*tekv1.PipelineRun)(p)
+
+			fakeClient := fake.NewClientBuilder().
+				WithScheme(s).
+				WithObjects(tekPlr).
+				Build()
+
+			stopped, err := p.Stop(ctx, fakeClient, nil, jobframework.StopReasonWorkloadEvicted, "evicted")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(stopped).To(BeTrue())
+
+			By("checking the only difference is in the spec.status field")
+			var updated tekv1.PipelineRun
+			Expect(fakeClient.Get(ctx, client.ObjectKeyFromObject(tekPlr), &updated)).To(Succeed())
+			tekPlr.Spec.Status = tekv1.PipelineRunSpecStatusStoppedRunFinally
+			Expect(updated.Annotations).To(Equal(tekPlr.Annotations))
+			Expect(updated.Labels).To(Equal(tekPlr.Labels))
+			Expect(updated.Spec).To(Equal(tekPlr.Spec))
+			Expect(updated.Status).To(Equal(tekPlr.Status))
+		})
+
+		It("should only request to own the spec.status field", func(ctx context.Context) {
+			p := newTestPipelineRun()
+			tekPlr := (*tekv1.PipelineRun)(p)
+
+			var applied map[string]any
+			fakeClient := fake.NewClientBuilder().
+				WithInterceptorFuncs(interceptor.Funcs{
+					Apply: func(ctx context.Context, c client.WithWatch, obj runtime.ApplyConfiguration, opts ...client.ApplyOption) error {
+						data, err := json.Marshal(obj)
+						Expect(err).NotTo(HaveOccurred())
+						Expect(json.Unmarshal(data, &applied)).To(Succeed())
+						return c.Apply(ctx, obj, opts...)
+					},
+				}).
+				WithScheme(s).
+				WithObjects(tekPlr).
+				Build()
+
+			stopped, err := p.Stop(ctx, fakeClient, nil, jobframework.StopReasonWorkloadEvicted, "evicted")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(stopped).To(BeTrue())
+			Expect(applied).To(Equal(map[string]any{
+				"apiVersion": tekPlr.APIVersion,
+				"kind":       tekPlr.Kind,
+				"metadata": map[string]any{
+					"name":      tekPlr.Name,
+					"namespace": tekPlr.Namespace,
+				},
+				"spec": map[string]any{
+					"status": string(tekv1.PipelineRunSpecStatusStoppedRunFinally),
+				},
+			}))
+		})
+
+		It("should return error when the apply fails", func(ctx context.Context) {
 			p := newTestPipelineRun(func(plr *tekv1.PipelineRun) {
 				plr.Spec.Status = ""
 			})
 			tekPlr := (*tekv1.PipelineRun)(p)
 
-			patchErr := fmt.Errorf("server unavailable")
+			applyErr := fmt.Errorf("server unavailable")
 			fakeClient := fake.NewClientBuilder().
 				WithScheme(s).
 				WithObjects(tekPlr).
 				WithInterceptorFuncs(interceptor.Funcs{
-					Patch: func(_ context.Context, _ client.WithWatch, _ client.Object, _ client.Patch, _ ...client.PatchOption) error {
-						return patchErr
+					Apply: func(_ context.Context, _ client.WithWatch, _ runtime.ApplyConfiguration, _ ...client.ApplyOption) error {
+						return applyErr
 					},
 				}).
 				Build()
@@ -532,6 +594,7 @@ var _ = Describe("PipelineRun", func() {
 			stopped, err := p.Stop(ctx, fakeClient, nil, jobframework.StopReasonWorkloadEvicted, "evicted")
 			Expect(err).To(MatchError("server unavailable"))
 			Expect(stopped).To(BeFalse())
+			Expect(p.Spec.Status).To(BeEmpty())
 		})
 	})
 })
