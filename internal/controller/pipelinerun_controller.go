@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"strings"
 
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	ctrl "sigs.k8s.io/controller-runtime"
 
@@ -125,14 +126,25 @@ func (p *PipelineRun) Stop(ctx context.Context, c client.Client, _ []podset.PodS
 		return false, nil
 	}
 
-	plrCopy := plr.DeepCopy()
-	plrCopy.SetManagedFields(nil)
-	plrCopy.Spec.Status = tekv1.PipelineRunSpecStatusStoppedRunFinally
-	err := c.Patch(ctx, plrCopy, client.Apply, client.FieldOwner(ControllerName), client.ForceOwnership)
-	if err != nil {
+	// Apply only identity + spec.status so we claim ownership of that field
+	u := &unstructured.Unstructured{
+		Object: map[string]any{
+			"apiVersion": plr.APIVersion,
+			"kind":       plr.Kind,
+			"metadata": map[string]any{
+				"name":      plr.Name,
+				"namespace": plr.Namespace,
+			},
+			"spec": map[string]any{
+				"status": tekv1.PipelineRunSpecStatusStoppedRunFinally,
+			},
+		},
+	}
+	if err := c.Apply(ctx, client.ApplyConfigurationFromUnstructured(u),
+		client.FieldOwner(ControllerName), client.ForceOwnership); err != nil {
 		return false, err
 	}
-
+	plr.Spec.Status = tekv1.PipelineRunSpecStatusStoppedRunFinally
 	return true, nil
 }
 
